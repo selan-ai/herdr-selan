@@ -814,7 +814,13 @@ export default class Spaces extends View {
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         // A block above (another mod's) growing, or the window resizing, shrinks this list and can push the active space out.
-        .on_size_change((_size, cx) => { if (this.activeAt >= 0) { this.scroll.scroll_to_item(this.activeAt); cx.notify(); } })
+        // Only a real change of height: a redraw at the same size must not pull the list away from where it was scrolled.
+        .on_size_change((size, cx) => {
+          const height = Math.round(size?.height ?? 0);
+          if (height === this.listHeight) return;
+          this.listHeight = height;
+          if (this.activeAt >= 0) { this.scroll.scroll_to_item(this.activeAt); cx.notify(); }
+        })
         // Carrying a space: the pointer says so over the whole list.
         .when(this.dragging, el => el.cursor_grabbing())
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.pressedTab = null; this.drop = null; this.dragging = false; cx.notify(); })
